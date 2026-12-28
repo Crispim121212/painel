@@ -1,0 +1,23 @@
+name: diario
+on:
+  schedule: [{cron: '10 8 * * *'}]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: diario}
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: {TZ: America/Sao_Paulo}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q cryptography
+      - run: python cofre.py abrir "$RUNNER_TEMP/r"
+        env: {SENHA: '${{ secrets.SENHA }}'}
+      - run: python "$RUNNER_TEMP/r/robo.py"
+      - run: python cofre.py fechar "$RUNNER_TEMP/r"
+        env: {SENHA: '${{ secrets.SENHA }}'}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add estado.cofre lista.cofre && git commit -qm "lista do dia" && git push -q
